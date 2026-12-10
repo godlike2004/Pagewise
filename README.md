@@ -73,7 +73,7 @@ flowchart LR
     S -->|"nothing relevant"| NF["I couldn't find that<br/>in the documents"]
     S --> PR["Prompt: sources in<br/>untrusted-data tags"]
     PR --> L["LLMProvider.stream()<br/>Ollama / Groq / Gemini"]
-    L --> SSE["SSE stream:<br/>sources, tokens, done"]
+    L --> SSE["SSE stream:<br/>tokens, cited sources, done"]
   end
 
   DB -.-> S
@@ -84,7 +84,7 @@ flowchart LR
 1. **Ingest.** Text is extracted page by page and chunked *within* each page, so every chunk keeps an exact page number. Chunks are embedded locally and stored in ChromaDB with their metadata.
 2. **Retrieve.** The question is embedded and the `top_k` nearest chunks are fetched. Chunks beyond a cosine-distance cutoff are discarded. If none remain, the app answers "I couldn't find that in the documents" **without calling the LLM**.
 3. **Answer.** Surviving chunks are placed in `<source>` tags and the model is told to answer only from them and cite as `[1]`, `[2]`.
-4. **Stream.** The server sends Server-Sent Events: the source list first, then answer tokens. In the UI, each `[n]` is a button that jumps to the matching source card (filename, page, snippet).
+4. **Stream.** The server sends Server-Sent Events: the answer tokens, then the sources. Only sources the finished answer actually cites with `[n]` are listed, merged into one card per file and page, and a "couldn't find that" answer shows none. In the UI, each `[n]` is a button that jumps to the matching source card (filename, page, snippet).
 
 ## Features
 
@@ -145,7 +145,7 @@ class MyProvider(LLMProvider):
 | `POST /api/documents` | Upload a PDF (multipart `file`). Returns doc id, page and chunk counts |
 | `GET /api/documents` | List indexed documents |
 | `DELETE /api/documents/{doc_id}` | Remove a document |
-| `POST /api/chat` | `{"question": "...", "doc_ids": [...]?}` returns an SSE stream: `sources`, `token`s, then `done` or `error` |
+| `POST /api/chat` | `{"question": "...", "doc_ids": [...]?}` returns an SSE stream: `token`s, then `sources` (cited only), then `done`; or `error` |
 | `GET /health` | Liveness probe (does not call the LLM) |
 | `GET /api/config` | Non-secret settings the UI needs |
 
@@ -210,7 +210,7 @@ question.
 - **No conversation memory.** Each question is answered independently; follow-ups like "and the second one?" will not resolve.
 - **Plain vector search.** No hybrid keyword search or reranker, so exact identifiers and rare terms can rank below semantically similar text. The embedding model is English-centric.
 - **Retrieval tuning rests on a small eval** (26 questions on a small corpus). Expect to retune `max_distance`, `top_k` and chunk size on your own documents.
-- **Citations list every chunk sent to the model**, not only the ones the answer used. The `[n]` markers in the text show which it relied on.
+- **Citations depend on the model following the prompt.** The sources panel lists only what the answer cites with `[n]`, so a small local model that skips markers on some sentences leaves those facts without a source card, and an answer with no markers shows no sources at all.
 - **No PDF viewer.** Original files are not kept, so a citation shows the snippet and page number rather than opening the PDF.
 - **Prompt-injection defence is defence in depth, not a guarantee.** A sufficiently adversarial document can still sway a weak model; do not give this app tools or secrets.
 - **Single process, no authentication.** A public deployment should use demo mode. The rate limiter is per process, and a chunked upload with no `Content-Length` is only size-checked after it has been received.
