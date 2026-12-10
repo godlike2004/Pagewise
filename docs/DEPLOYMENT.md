@@ -8,7 +8,7 @@ Pagewise ships as one Docker image. Three ways to run it, from private to public
 | Hugging Face Spaces | Groq or Gemini free tier | **demo mode** | free |
 | Render | Groq or Gemini free tier | **demo mode** | free |
 
-A public instance should always run in **demo mode**: uploads and deletes are disabled, four bundled
+A public instance should always run in **demo mode**: uploads and deletes are disabled, five bundled
 sample PDFs are preloaded, and rate limits protect your free-tier LLM quota.
 
 ## Environment variables
