@@ -4,6 +4,10 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import shutil
+import subprocess
+import tempfile
+import unicodedata
 
 from pypdf import PdfReader
 
@@ -20,8 +24,37 @@ class IngestError(ValueError):
 def sanitize_filename(name: str) -> str:
     """Strip any path, keep a conservative character set, force a .pdf suffix."""
     base = re.split(r"[\\/]", name or "")[-1]
-    base = re.sub(r"[^A-Za-z0-9._ -]", "_", base).strip(" .")[:100] or "document"
+    # Keep letters, marks and digits from any script (so Hindi names survive); control
+    # characters, separators and punctuation other than . _ - become "_".
+    base = "".join(
+        c if (unicodedata.category(c)[0] in "LMN" or c in "._ -") else "_" for c in base
+    ).strip(" .")[:100] or "document"
     return base if base.lower().endswith(".pdf") else base + ".pdf"
+
+
+_BAD_CHARS = ("\x00", "\ufffd")
+
+
+def _poppler_pages(data: bytes) -> list[str] | None:
+    """Per-page text from poppler's pdftotext, or None if it is not installed or fails.
+
+    pypdf drops glyphs that a PDF's font maps to no Unicode value (common for Devanagari
+    conjuncts and vowel signs); poppler recovers most of them.
+    """
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return None
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = f"{tmp}/in.pdf"
+            with open(src, "wb") as fh:
+                fh.write(data)
+            out = subprocess.run(
+                [exe, "-enc", "UTF-8", src, "-"], capture_output=True, timeout=60, check=True
+            ).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.split("\f")
 
 
 def extract_pages(
@@ -42,8 +75,15 @@ def extract_pages(
             raise IngestError("Encrypted PDFs are not supported.")
         if len(reader.pages) > max_pages:
             raise IngestError(f"PDF has more than {max_pages} pages.")
-        for number, page in enumerate(reader.pages, 1):
-            text = (page.extract_text() or "").strip()
+        texts = [(page.extract_text() or "") for page in reader.pages]
+        if any(b in t for t in texts for b in _BAD_CHARS):
+            alt = _poppler_pages(data)
+            if alt is not None and len(alt) >= len(texts):
+                texts = alt[: len(texts)]
+            else:  # no fallback available: at least drop the unmapped glyph markers
+                texts = [t.replace("\x00", "").replace("\ufffd", "") for t in texts]
+        for number, text in enumerate(texts, 1):
+            text = text.strip()
             total += len(text)
             if total > max_chars:
                 raise IngestError("PDF contains too much text to index.")

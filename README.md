@@ -294,6 +294,7 @@ once listed 24 and 12 without adding them), so these checks are opt-in and not a
 
 ## Known limitations
 
+- **English first.** The embedding model is English-only. A Hindi test PDF still retrieved the right page, but some PDFs map Devanagari glyphs to no Unicode value and lose letters on extraction. Pagewise falls back to poppler's `pdftotext` when it is installed (`apt install poppler-utils`, or the Windows build) and recovers most of them. Treat non-English documents as experimental.
 - **Text PDFs only.** Scanned PDFs have no text layer and are rejected (no OCR). Tables, figures and multi-column layouts lose structure in extraction.
 - **Page numbers are PDF page indexes**, not the printed labels on the page (a book's page "xii" is index 14).
 - **No conversation memory.** Each question is answered independently; follow-ups like "and the second one?" will not resolve.

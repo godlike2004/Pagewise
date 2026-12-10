@@ -29,6 +29,8 @@ def test_chunk_text_short_and_invalid():
         ("C:\\evil\\report.pdf", "report.pdf"),
         ("my file<>.PDF", "my file__.PDF"),
         ("", "document.pdf"),
+        ("सूर्योदय नियमावली.pdf", "सूर्योदय नियमावली.pdf"),
+        ("bad\x00name\n.pdf", "bad_name_.pdf"),
     ],
 )
 def test_sanitize_filename(raw, expected):
@@ -57,3 +59,22 @@ def test_delete_document(store, embedder):
     assert store.delete_document(info.doc_id) is True
     assert store.delete_document(info.doc_id) is False
     assert store.list_documents() == []
+
+
+def test_unmapped_glyphs_use_poppler_when_available(monkeypatch):
+    import app.ingest as ing
+
+    class FakePage:
+        def extract_text(self):
+            return "कम\x00चारी"
+
+    class FakeReader:
+        def __init__(self, *_):
+            self.pages = [FakePage()]
+            self.is_encrypted = False
+
+    monkeypatch.setattr(ing, "PdfReader", FakeReader)
+    monkeypatch.setattr(ing, "_poppler_pages", lambda data: ["कर्मचारी\n", ""])
+    assert ing.extract_pages(b"%PDF-1.4", 10) == [(1, "कर्मचारी")]
+    monkeypatch.setattr(ing, "_poppler_pages", lambda data: None)
+    assert ing.extract_pages(b"%PDF-1.4", 10) == [(1, "कमचारी")]
