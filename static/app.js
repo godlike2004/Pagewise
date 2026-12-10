@@ -108,7 +108,7 @@ function renderAnswer(bubble, text, msg) {
 }
 
 function focusSource(msg, n) {
-  const card = msg.querySelector(`.source[data-n="${n}"]`);
+  const card = msg.querySelector(`.source[data-ns~="${n}"]`); // a merged card has several markers
   if (!card) return;
   card.open = true;
   card.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -122,11 +122,11 @@ function renderSources(msg, sources) {
   const cards = sources.map((s) => {
     const card = el("details", { className: "source" },
       el("summary", {},
-        el("span", { className: "n", textContent: s.n }),
+        el("span", { className: "n", textContent: s.ns.join(", ") }),
         el("span", { className: "where", textContent: s.filename }),
         el("span", { className: "page", textContent: `p. ${s.page}` })),
       el("blockquote", { textContent: s.snippet + (s.snippet.length >= 300 ? "…" : "") }));
-    card.dataset.n = s.n;
+    card.dataset.ns = s.ns.join(" ");
     return card;
   });
   msg.append(el("div", { className: "sources" }, el("div", { className: "sources-title", textContent: "Sources" }), ...cards));

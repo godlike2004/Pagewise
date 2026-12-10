@@ -20,9 +20,10 @@ class Hit(BaseModel):
 
 
 class Source(BaseModel):
-    """A citation shown to the user."""
+    """A citation shown to the user. `ns` lists every [n] marker that points at this page."""
 
     n: int
+    ns: list[int]
     filename: str
     page: int
     chunk_id: str

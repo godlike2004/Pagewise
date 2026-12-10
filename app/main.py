@@ -19,7 +19,7 @@ from app.ingest import IngestError, ingest_pdf
 from app.limits import RateLimited, RateLimiter, client_ip
 from app.llm import LLMError, LLMProvider, get_provider
 from app.models import ChatRequest, DocumentInfo
-from app.retrieve import NOT_FOUND, SYSTEM_PROMPT, Retriever, build_prompt, to_sources
+from app.retrieve import NOT_FOUND, SYSTEM_PROMPT, Retriever, build_prompt, cited_sources
 from app.store import VectorStore
 
 # Logs carry ids and counts only: never document text, questions, answers or API keys.
@@ -133,21 +133,25 @@ def create_app(
         log.info("chat: %d relevant chunks", len(hits))  # counts only, never the question
 
         def events():
-            yield sse("sources", [s.model_dump() for s in to_sources(hits)])
+            # Event order: token*, sources, done. Sources come last because only the ones the
+            # finished answer actually cites are shown (none at all for a not-found answer).
             if not hits:  # nothing relevant: skip the LLM entirely (saves quota, can't hallucinate)
                 yield sse("token", NOT_FOUND)
+                yield sse("sources", [])
                 yield sse("done", {})
                 return
             try:
                 provider = llm or get_llm()
-                emitted = False
+                pieces: list[str] = []
                 for piece in provider.stream(build_prompt(req.question, hits), SYSTEM_PROMPT):
                     if piece:
-                        emitted = True
+                        pieces.append(piece)
                         yield sse("token", piece)
-                if not emitted:  # e.g. a provider safety filter returned nothing
+                if not pieces:  # e.g. a provider safety filter returned nothing
                     yield sse("error", "The model returned an empty answer. Please try again.")
                 else:
+                    shown = cited_sources("".join(pieces), hits)
+                    yield sse("sources", [s.model_dump() for s in shown])
                     yield sse("done", {})
             except LLMError as exc:
                 yield sse("error", str(exc))

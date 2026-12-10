@@ -31,13 +31,14 @@ def ask(client, q, **extra):
     return parse_sse(r.text)
 
 
-def test_chat_streams_sources_then_tokens_then_done(setup):
+def test_chat_streams_tokens_then_cited_sources_then_done(setup):
     client, llm = setup
     events = ask(client, "What is the capital of France?")
     kinds = [k for k, _ in events]
-    assert kinds[0] == "sources" and kinds[-1] == "done" and "token" in kinds
-    top = events[0][1][0]
-    assert (top["filename"], top["page"]) == ("geo.pdf", 2)
+    assert kinds[0] == "token" and kinds[-2:] == ["sources", "done"]
+    sources = events[-2][1]
+    assert len(sources) == 1  # the fake answer cites only [1], so only one card
+    assert (sources[0]["filename"], sources[0]["page"], sources[0]["ns"]) == ("geo.pdf", 2, [1])
     assert "".join(d for k, d in events if k == "token") == "Paris is the capital [1]."
     assert "capital of France" in llm.prompts[0]
 
@@ -45,7 +46,7 @@ def test_chat_streams_sources_then_tokens_then_done(setup):
 def test_irrelevant_question_skips_llm_and_says_not_found(setup):
     client, llm = setup
     events = ask(client, "zebra quantum xylophone")
-    assert events[0] == ("sources", [])
+    assert ("sources", []) in events
     assert ("token", NOT_FOUND) in events
     assert llm.prompts == []  # LLM never called
 
@@ -68,7 +69,7 @@ def test_document_cannot_break_out_of_source_tags():
 def test_doc_filter_restricts_search(setup):
     client, _ = setup
     events = ask(client, "capital of France", doc_ids=["nonexistent"])
-    assert events[0] == ("sources", [])
+    assert ("sources", []) in events and ("token", NOT_FOUND) in events
 
 
 def test_question_validation(setup):
