@@ -11,7 +11,7 @@ BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 class GeminiProvider(LLMProvider):
-    def __init__(self, model="gemini-2.5-flash", client=None):
+    def __init__(self, model="gemini-3.5-flash-lite", client=None):
         self.url = f"{BASE}/{model}:streamGenerateContent?alt=sse"
         self.client = client or httpx.Client(timeout=TIMEOUT)
 

@@ -21,7 +21,7 @@ llm:
   provider: ollama       # ollama | groq | gemini
   ollama: {model: "llama3.1:8b", host: "http://localhost:11434"}
   groq: {model: "llama-3.1-8b-instant"}
-  gemini: {model: "gemini-2.5-flash"}
+  gemini: {model: "gemini-3.5-flash-lite"}
 
 limits:                  # protects a public demo / free-tier LLM quota
   rate_per_minute: 20    # chat requests per IP per minute

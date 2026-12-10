@@ -78,6 +78,8 @@ def _apply_env_overrides(raw: dict) -> dict:
         raw["debug"] = v.strip().lower() in ("1", "true", "yes", "on")
     if v := env.get("PAGEWISE_LLM_PROVIDER"):
         raw.setdefault("llm", {})["provider"] = v
+    if v := env.get("PAGEWISE_GEMINI_MODEL"):
+        raw.setdefault("llm", {}).setdefault("gemini", {})["model"] = v
     if v := env.get("PAGEWISE_OLLAMA_HOST"):
         raw.setdefault("llm", {}).setdefault("ollama", {})["host"] = v
     if v := env.get("PAGEWISE_DATA_DIR"):
