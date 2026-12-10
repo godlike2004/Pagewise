@@ -269,4 +269,4 @@ Hugging Face Spaces and Render instructions (free tier, demo mode, Groq) are in
 
 ## License
 
-[MIT](LICENSE) © 2026 Harshit Singh Rathor
+[MIT](LICENSE) © 2026 Harshit Singh Rathore
