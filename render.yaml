@@ -9,8 +9,8 @@ services:
       - key: PAGEWISE_DEMO_MODE
         value: "true"
       - key: PAGEWISE_LLM_PROVIDER
-        value: groq
+        value: gemini
       - key: PAGEWISE_TRUST_PROXY
         value: "true"
-      - key: GROQ_API_KEY
+      - key: GEMINI_API_KEY
         sync: false   # secret: entered in the Render dashboard, never committed

@@ -26,7 +26,7 @@ llm:
 limits:                  # protects a public demo / free-tier LLM quota
   rate_per_minute: 20    # chat requests per IP per minute
   upload_per_minute: 5   # uploads per IP per minute
-  daily_cap: 500         # total chat requests per UTC day across all users (0 = unlimited)
+  daily_cap: 200         # total chat requests per UTC day across all users (0 = unlimited)
   trust_proxy: false     # true behind a reverse proxy (HF Spaces / Render) so the real client IP is used
 
 demo_mode: false         # true => uploads/deletes disabled, demo_dir PDFs preloaded at startup
