@@ -50,6 +50,13 @@ class Settings(BaseModel):
     limits: LimitSettings = LimitSettings()
     demo_mode: bool = False
     demo_dir: str = "eval/corpus"  # PDFs preloaded (read-only) when demo_mode is on
+    debug: bool = False  # log retrieved chunks per question; local diagnosis only (see debug_active)
+
+    @property
+    def debug_active(self) -> bool:
+        """Debug logging prints question and chunk text, so it never runs in demo mode (the
+        public-deployment setting), whatever the flag says."""
+        return self.debug and not self.demo_mode
 
     @property
     def demo_path(self) -> Path:
@@ -67,6 +74,8 @@ def _apply_env_overrides(raw: dict) -> dict:
     env = os.environ
     if v := env.get("PAGEWISE_DEMO_MODE"):
         raw["demo_mode"] = v.strip().lower() in ("1", "true", "yes", "on")
+    if v := env.get("PAGEWISE_DEBUG"):
+        raw["debug"] = v.strip().lower() in ("1", "true", "yes", "on")
     if v := env.get("PAGEWISE_LLM_PROVIDER"):
         raw.setdefault("llm", {})["provider"] = v
     if v := env.get("PAGEWISE_OLLAMA_HOST"):

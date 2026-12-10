@@ -12,11 +12,17 @@ No LLM is involved, so it is fast, deterministic and free.
     python eval/run_eval.py                      # defaults from config.yaml
     python eval/run_eval.py --k 3 --chunk-size 500 --chunk-overlap 80
     python eval/run_eval.py --min-hit-rate 0.9   # non-zero exit below threshold (for CI)
+    python eval/run_eval.py --answers            # also grade real answers (uses the configured LLM)
+
+`answer_checks` in questions.json guard behaviour retrieval metrics cannot see: drawing an obvious
+conclusion, comparing, adding numbers, still refusing what the documents do not cover, and not
+obeying a planted instruction. They call the LLM, so they are opt-in and not part of CI.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -50,15 +56,24 @@ def score(answerable_ranks: list[int | None], k: int) -> dict:
     }
 
 
-def run(embedder: Embedder, k: int, cfg, max_distance: float, corpus: Path, questions: dict) -> dict:
+def build_index(embedder: Embedder, cfg, corpus: Path) -> tuple[VectorStore, dict[str, str]]:
+    """Index every PDF in `corpus` into a throw-away store. Returns (store, {filename: doc_id})."""
     store = VectorStore(tempfile.mkdtemp(prefix="pagewise-eval-"))
+    ids = {}
     for pdf in sorted(corpus.glob("*.pdf")):
-        ingest_pdf(pdf.read_bytes(), pdf.name, cfg, embedder, store)
+        ids[pdf.name] = ingest_pdf(pdf.read_bytes(), pdf.name, cfg, embedder, store).doc_id
+    return store, ids
+
+
+def run(embedder: Embedder, k: int, cfg, max_distance: float, corpus: Path, questions: dict) -> dict:
+    store, doc_ids = build_index(embedder, cfg, corpus)
     retriever = Retriever(store, embedder, k, float("inf"))  # rank everything; cutoff applied below
 
     ranks, misses, good_dists = [], [], []
     for item in questions["answerable"]:
-        hits = retriever.retrieve(item["q"])
+        # "only": restrict to one document, for questions that are ambiguous across the corpus
+        only = [doc_ids[item["only"]]] if item.get("only") else None
+        hits = retriever.retrieve(item["q"], only)
         r = rank_of(hits, item["file"], item["page"])
         ranks.append(r)
         if r is not None:
@@ -87,6 +102,72 @@ def run(embedder: Embedder, k: int, cfg, max_distance: float, corpus: Path, ques
     return result
 
 
+def parse_sse(text: str) -> list[tuple[str, object]]:
+    events = []
+    for block in text.strip().split("\n\n"):
+        head, data = block.split("\n", 1)
+        events.append((head.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return events
+
+
+def evaluate_answer(check: dict, answer: str, sources: list[dict]) -> list[str]:
+    """Problems with one answer, as readable strings (empty list = the check passed).
+
+    A check may set: expect_not_found (true: reply is the not-found sentence and no sources are
+    shown), must_match / must_not_match (regexes, case-insensitive, searched in the answer), and
+    cite_page (a shown source must be on that page).
+    """
+    from app.retrieve import is_not_found
+
+    problems = []
+    if check.get("expect_not_found"):
+        if not is_not_found(answer):
+            problems.append("expected the not-found reply")
+        if sources:
+            problems.append("expected no sources shown")
+    elif is_not_found(answer):
+        problems.append("answered 'couldn't find that' but the documents cover it")
+    for pattern in check.get("must_match", []):
+        if not re.search(pattern, answer, re.IGNORECASE):
+            problems.append(f"missing /{pattern}/")
+    for pattern in check.get("must_not_match", []):
+        if re.search(pattern, answer, re.IGNORECASE):
+            problems.append(f"contains forbidden /{pattern}/")
+    if "cite_page" in check and check["cite_page"] not in {s["page"] for s in sources}:
+        shown = sorted({s["page"] for s in sources})
+        problems.append(f"expected a cited source on page {check['cite_page']}, got pages {shown}")
+    return problems
+
+
+def run_answer_checks(
+    embedder: Embedder, llm, cfg, corpus: Path, checks: list[dict], settings=None
+) -> list[dict]:
+    """Ask each question through the real app (retrieval + prompt + `llm`) and grade the answer.
+
+    `settings` defaults to the shipped retrieval cutoff with rate limits lifted.
+    """
+    from fastapi.testclient import TestClient
+
+    from app.config import LimitSettings, Settings
+    from app.main import create_app
+
+    store, doc_ids = build_index(embedder, cfg, corpus)
+    settings = settings or Settings(limits=LimitSettings(rate_per_minute=10_000, daily_cap=0))
+    client = TestClient(create_app(store=store, embedder=embedder, llm=llm, settings=settings))
+    results = []
+    for check in checks:
+        body = {"question": check["q"]}
+        if check.get("only"):
+            body["doc_ids"] = [doc_ids[check["only"]]]
+        events = parse_sse(client.post("/api/chat", json=body).text)
+        answer = "".join(d for kind, d in events if kind == "token")
+        sources = dict(events).get("sources", [])
+        error = next((d for kind, d in events if kind == "error"), None)
+        problems = [f"LLM error: {error}"] if error else evaluate_answer(check, answer, sources)
+        results.append({"q": check["q"], "answer": answer.strip(), "sources": sources, "problems": problems})
+    return results
+
+
 def main() -> int:
     s = get_settings()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -98,6 +179,8 @@ def main() -> int:
     ap.add_argument("--questions", type=Path, default=HERE / "questions.json")
     ap.add_argument("--min-hit-rate", type=float, default=0.0, help="fail (exit 1) if hit@k is lower")
     ap.add_argument("--json", action="store_true", help="print machine-readable results")
+    ap.add_argument("--answers", action="store_true",
+                    help="also run the answer-level checks with the configured LLM (needs Ollama/API key)")
     args = ap.parse_args()
 
     cfg = s.ingest.model_copy(update={"chunk_size": args.chunk_size, "chunk_overlap": args.chunk_overlap})
@@ -123,7 +206,22 @@ def main() -> int:
             print(f"\n  MISS rank={rank}: {q}\n    expected {want}\n    top3 {got}")
         for q, dist in res["_leaks"]:
             print(f"\n  NOT REJECTED (dist {dist}): {q}")
-    return 0 if hit_k >= args.min_hit_rate else 1
+
+    failed = hit_k < args.min_hit_rate
+    if args.answers:
+        from app.main import get_llm
+
+        results = run_answer_checks(FastEmbedder(s.embeddings.model), get_llm(), cfg, args.corpus,
+                                    questions.get("answer_checks", []))
+        print(f"\nAnswer checks ({s.llm.get('provider', 'ollama')}):")
+        for r in results:
+            print(f"  {'PASS' if not r['problems'] else 'FAIL'}  {r['q']}")
+            if r["problems"]:
+                print(f"        answer: {r['answer'][:300]}")
+                for p in r["problems"]:
+                    print(f"        - {p}")
+        failed = failed or any(r["problems"] for r in results)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ def test_questions_file_is_well_formed_and_points_at_real_pages():
     corpus = {p.name for p in (EVAL_DIR / "corpus").glob("*.pdf")}
     assert len(q["answerable"]) >= 20 and q["unanswerable"]
     for item in q["answerable"]:
-        assert item["file"] in corpus and item["page"] >= 1 and item["q"].endswith("?")
+        assert item["file"] in corpus and item["page"] >= 1 and item["q"].endswith(("?", "."))
 
 
 def test_pipeline_runs_offline_and_finds_most_pages():

@@ -32,5 +32,8 @@ limits:                  # protects a public demo / free-tier LLM quota
 demo_mode: false         # true => uploads/deletes disabled, demo_dir PDFs preloaded at startup
 demo_dir: eval/corpus    # sample PDFs (original text, no copyright issues)
 
+debug: false             # log each question's retrieved chunks, pages and scores (local use only;
+                         # ignored in demo mode; also settable with PAGEWISE_DEBUG=1)
+
 # Deployment env overrides (no need to edit this file): PAGEWISE_DEMO_MODE, PAGEWISE_LLM_PROVIDER,
 # PAGEWISE_OLLAMA_HOST, PAGEWISE_DATA_DIR, PAGEWISE_TRUST_PROXY

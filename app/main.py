@@ -74,6 +74,11 @@ def create_app(
             await run_in_threadpool(preload_demo_docs, settings, _embed(), _store())
         yield
 
+    if settings.debug_active:
+        log.warning("DEBUG MODE ON: questions and chunk text will be logged. Never use in production.")
+    elif settings.debug:
+        log.warning("debug=true ignored because demo_mode is on (it would log visitors' questions)")
+
     if llm is None:
         get_llm()  # fail at startup on a bad `llm.provider`, not on the first question
 
@@ -126,9 +131,9 @@ def create_app(
     def chat(req: ChatRequest):
         """Server-Sent Events: `sources` once, many `token`s, then `done` (or `error`)."""
         r = settings.retrieval
-        hits = Retriever(_store(), _embed(), r.top_k, r.max_distance).retrieve(
-            req.question, req.doc_ids
-        )
+        hits = Retriever(
+            _store(), _embed(), r.top_k, r.max_distance, debug=settings.debug_active
+        ).retrieve(req.question, req.doc_ids)
 
         log.info("chat: %d relevant chunks", len(hits))  # counts only, never the question
 
