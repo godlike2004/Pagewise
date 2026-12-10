@@ -1,0 +1,32 @@
+{
+  "answerable": [
+    {"q": "How many paid vacation days do full-time employees get per year?", "file": "orbit_labs_handbook.pdf", "page": 1},
+    {"q": "How many unused vacation days can be carried over?", "file": "orbit_labs_handbook.pdf", "page": 1},
+    {"q": "How long is parental leave?", "file": "orbit_labs_handbook.pdf", "page": 1},
+    {"q": "How many days per week can I work remotely?", "file": "orbit_labs_handbook.pdf", "page": 2},
+    {"q": "How big is the home-office stipend for new hires?", "file": "orbit_labs_handbook.pdf", "page": 2},
+    {"q": "How many days per year may I work from another country?", "file": "orbit_labs_handbook.pdf", "page": 2},
+    {"q": "What is the nightly hotel cap when travelling?", "file": "orbit_labs_handbook.pdf", "page": 3},
+    {"q": "How much are meals reimbursed per day on trips?", "file": "orbit_labs_handbook.pdf", "page": 3},
+    {"q": "When do I need an itemised receipt for an expense?", "file": "orbit_labs_handbook.pdf", "page": 3},
+    {"q": "How quickly must I report a phishing email?", "file": "orbit_labs_handbook.pdf", "page": 4},
+    {"q": "What is the minimum password length?", "file": "orbit_labs_handbook.pdf", "page": 4},
+    {"q": "How long does sunlight take to reach Earth?", "file": "solar_system_guide.pdf", "page": 1},
+    {"q": "Which planet is the hottest?", "file": "solar_system_guide.pdf", "page": 2},
+    {"q": "What is the tallest volcano in the solar system?", "file": "solar_system_guide.pdf", "page": 2},
+    {"q": "How long has the Great Red Spot storm lasted?", "file": "solar_system_guide.pdf", "page": 3},
+    {"q": "Which moon has a thick atmosphere and methane lakes?", "file": "solar_system_guide.pdf", "page": 4},
+    {"q": "When was Pluto reclassified as a dwarf planet?", "file": "solar_system_guide.pdf", "page": 4},
+    {"q": "How many days until a sourdough starter becomes active?", "file": "sourdough_basics.pdf", "page": 1},
+    {"q": "How much flour, water, starter and salt go into a loaf?", "file": "sourdough_basics.pdf", "page": 2},
+    {"q": "At what temperature and for how long do I preheat the Dutch oven?", "file": "sourdough_basics.pdf", "page": 3},
+    {"q": "What was the approved Q2 budget for Project Falcon?", "file": "meeting_notes.pdf", "page": 1},
+    {"q": "Who owns the supplier escalation?", "file": "meeting_notes.pdf", "page": 2}
+  ],
+  "unanswerable": [
+    "What is the CEO's salary?",
+    "What is the capital of Australia?",
+    "Who won the 1998 football World Cup?",
+    "How do I reset my home WiFi router?"
+  ]
+}

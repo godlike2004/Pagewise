@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagewise</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1 id="app-name">Pagewise</h1>
+      <p class="tagline">Ask your PDFs. Every answer cites its page.</p>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDFs">
+        <strong>Drop PDFs here</strong>
+        <span>or click to browse</span>
+        <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+      <p id="demo-note" class="note" hidden>Demo mode: uploads are disabled. Ask about the preloaded documents.</p>
+
+      <h2>Documents</h2>
+      <ul id="doc-list" class="doc-list"></ul>
+      <p id="doc-empty" class="note">No documents yet.</p>
+    </aside>
+
+    <main class="chat">
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="empty" id="chat-empty">
+          <h2>Ask a question about your documents</h2>
+          <p>Answers come only from the uploaded PDFs, with clickable page citations.</p>
+        </div>
+      </div>
+      <form id="chat-form" class="composer">
+        <input id="question" type="text" maxlength="1000" autocomplete="off"
+               placeholder="Ask something about your documents…" aria-label="Question">
+        <button id="send" type="submit">Send</button>
+      </form>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

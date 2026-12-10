@@ -1,0 +1,9 @@
+line-length = 110
+target-version = "py311"
+extend-exclude = [".venv", "data"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File"]  # `file: UploadFile = File(...)` is FastAPI's idiom

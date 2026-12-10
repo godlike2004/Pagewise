@@ -1,0 +1,15 @@
+.venv
+.git
+.github
+.env
+data
+tests
+docs
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.models_cache
+eval/*.py
+eval/*.json
+requirements-dev.txt

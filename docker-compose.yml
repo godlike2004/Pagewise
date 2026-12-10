@@ -1,0 +1,39 @@
+# Local run:   docker compose up --build            -> http://localhost:8000
+# With Ollama in a container too:
+#              docker compose --profile ollama up --build
+#              docker compose exec ollama ollama pull llama3.1:8b
+#              (and set PAGEWISE_OLLAMA_HOST=http://ollama:11434 in your shell or .env)
+#
+# By default the app talks to an Ollama already running on your machine (Docker Desktop:
+# host.docker.internal). For a hosted provider set PAGEWISE_LLM_PROVIDER=groq|gemini and the
+# matching API key in .env.
+
+services:
+  pagewise:
+    build: .
+    ports:
+      - "8000:7860"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PAGEWISE_OLLAMA_HOST: ${PAGEWISE_OLLAMA_HOST:-http://host.docker.internal:11434}
+      PAGEWISE_LLM_PROVIDER: ${PAGEWISE_LLM_PROVIDER:-ollama}
+      PAGEWISE_DEMO_MODE: ${PAGEWISE_DEMO_MODE:-false}
+      PAGEWISE_TRUST_PROXY: "false"   # no proxy in front when run locally
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # makes the name work on Linux too
+    volumes:
+      - pagewise-data:/app/data
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  pagewise-data:
+  ollama-models:

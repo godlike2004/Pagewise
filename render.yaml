@@ -1,0 +1,16 @@
+# Render Blueprint: New > Blueprint > pick this repo. Then set GROQ_API_KEY in the dashboard.
+services:
+  - type: web
+    name: pagewise
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PAGEWISE_DEMO_MODE
+        value: "true"
+      - key: PAGEWISE_LLM_PROVIDER
+        value: groq
+      - key: PAGEWISE_TRUST_PROXY
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false   # secret: entered in the Render dashboard, never committed

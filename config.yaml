@@ -1,0 +1,36 @@
+app_name: Pagewise
+
+ingest:
+  chunk_size: 800        # characters per chunk
+  chunk_overlap: 120     # characters shared between neighbouring chunks
+  max_file_mb: 10
+  max_pages: 200
+
+embeddings:
+  model: sentence-transformers/all-MiniLM-L6-v2   # runs locally via fastembed (ONNX)
+
+storage:
+  data_dir: data/chroma
+
+retrieval:
+  top_k: 5
+  max_distance: 0.74     # cosine distance cutoff; farther chunks are ignored (no LLM call if none left).
+                         # Chosen with eval/run_eval.py: farthest correct page 0.704, nearest irrelevant 0.769.
+
+llm:
+  provider: ollama       # ollama | groq | gemini
+  ollama: {model: "llama3.1:8b", host: "http://localhost:11434"}
+  groq: {model: "llama-3.1-8b-instant"}
+  gemini: {model: "gemini-2.5-flash"}
+
+limits:                  # protects a public demo / free-tier LLM quota
+  rate_per_minute: 20    # chat requests per IP per minute
+  upload_per_minute: 5   # uploads per IP per minute
+  daily_cap: 500         # total chat requests per UTC day across all users (0 = unlimited)
+  trust_proxy: false     # true behind a reverse proxy (HF Spaces / Render) so the real client IP is used
+
+demo_mode: false         # true => uploads/deletes disabled, demo_dir PDFs preloaded at startup
+demo_dir: eval/corpus    # sample PDFs (original text, no copyright issues)
+
+# Deployment env overrides (no need to edit this file): PAGEWISE_DEMO_MODE, PAGEWISE_LLM_PROVIDER,
+# PAGEWISE_OLLAMA_HOST, PAGEWISE_DATA_DIR, PAGEWISE_TRUST_PROXY
