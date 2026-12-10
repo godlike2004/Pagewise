@@ -7,6 +7,11 @@
 </p>
 
 <p align="center">
+  <a href="https://pagewise-edly.onrender.com"><b>&#9654;&nbsp; Live demo</b></a><br>
+  <sub>Free hosting: the first load can take about a minute to wake up. Ask about the sample Northwind handbook.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/godlike2004/Pagewise/actions/workflows/ci.yml"><img src="https://github.com/godlike2004/Pagewise/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
@@ -17,6 +22,7 @@
 </p>
 
 <p align="center">
+  <a href="https://pagewise-edly.onrender.com">Live demo</a> ·
   <a href="#quick-start-ollama-local-and-private">Quick start</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#how-it-works">How it works</a> ·
